@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the StyleMirror AR application.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "FamilyProfile": {
+      "title": "Family Profile",
+      "description": "A profile for a family member or the user themselves.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "relationship": { "type": "string", "enum": ["me", "wife", "husband", "daughter", "son", "mother", "father", "other"] },
+        "ageGroup": { "type": "string" },
+        "gender": { "type": "string" },
+        "height": { "type": "number" },
+        "weight": { "type": "number" },
+        "bodyShapeHint": { "type": "string", "enum": ["slim", "athletic", "curvy", "broad", "petite", "plus-size", "tall", "regular"] },
+        "clothingSizes": {
+          "type": "object",
+          "properties": {
+            "top": { "type": "string" },
+            "bottom": { "type": "string" },
+            "dress": { "type": "string" }
+          }
+        },
+        "shoeSize": { "type": "string" },
+        "fitPreference": { "type": "string", "enum": ["tighter", "exact", "looser"] },
+        "stylePreference": { "type": "array", "items": { "type": "string" } },
+        "favoriteBrands": { "type": "array", "items": { "type": "string" } },
+        "favoriteColors": { "type": "array", "items": { "type": "string" } },
+        "dislikedColors": { "type": "array", "items": { "type": "string" } },
+        "photos": {
+          "type": "object",
+          "properties": {
+            "face": { "type": "string" },
+            "fullBody": { "type": "string" },
+            "sideView": { "type": "string" }
+          }
+        },
+        "measurements": {
+          "type": "object",
+          "properties": {
+            "shoulderWidth": { "type": "number" },
+            "chest": { "type": "number" },
+            "waist": { "type": "number" },
+            "hip": { "type": "number" },
+            "inseam": { "type": "number" },
+            "armLength": { "type": "number" },
+            "neck": { "type": "number" },
+            "isConfirmed": { "type": "boolean" }
+          }
+        },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "userId", "name", "relationship", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "A fashion product available for virtual try-on.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "brand": { "type": "string" },
+        "category": { "type": "string" },
+        "price": { "type": "number" },
+        "currency": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "storeUrl": { "type": "string" },
+        "colors": { "type": "array", "items": { "type": "string" } },
+        "sizes": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string" }
+      },
+      "required": ["id", "name", "brand", "category", "price", "currency", "imageUrl"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "A message in a chat conversation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["id", "userId", "role", "content", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": "User",
+      "description": "Stores user profile information."
+    },
+    "/familyProfiles/{profileId}": {
+      "schema": "FamilyProfile",
+      "description": "Stores body profiles for users and their family members."
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Stores fashion product information."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Stores chat messages for a specific conversation."
+    }
+  }
+}

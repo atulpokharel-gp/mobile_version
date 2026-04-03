@@ -1,0 +1,182 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {uid}
+    // Fields:
+    //   - uid: string (required)
+    //   - email: string (required, email format)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional)
+    //   - createdAt: number (required)
+    //
+    // Collection: familyProfiles
+    // Document ID: {profileId}
+    // Fields:
+    //   - id: string (required)
+    //   - userId: string (required, matches owner uid)
+    //   - name: string (required)
+    //   - relationship: string (required, enum)
+    //   - ageGroup: string (optional)
+    //   - gender: string (optional)
+    //   - height: number (optional)
+    //   - weight: number (optional)
+    //   - bodyShapeHint: string (optional, enum)
+    //   - clothingSizes: map (optional)
+    //   - shoeSize: string (optional)
+    //   - fitPreference: string (optional, enum)
+    //   - stylePreference: list (optional)
+    //   - favoriteBrands: list (optional)
+    //   - favoriteColors: list (optional)
+    //   - dislikedColors: list (optional)
+    //   - photos: map (optional)
+    //   - measurements: map (optional)
+    //   - createdAt: number (required)
+    //
+    // Collection: products
+    // Document ID: {productId}
+    // Fields:
+    //   - id: string (required)
+    //   - name: string (required)
+    //   - brand: string (required)
+    //   - category: string (required)
+    //   - price: number (required)
+    //   - currency: string (required)
+    //   - imageUrl: string (required)
+    //   - storeUrl: string (optional)
+    //   - colors: list (optional)
+    //   - sizes: list (optional)
+    //   - description: string (optional)
+    //
+    // Collection: chats/{chatId}/messages
+    // Document ID: {messageId}
+    // Fields:
+    //   - id: string (required)
+    //   - userId: string (required, matches owner uid)
+    //   - role: string (required, enum)
+    //   - content: string (required)
+    //   - timestamp: number (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "pokharelatul2@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidUrl(url) {
+      return url is string && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasRequiredFields(['uid', 'email', 'createdAt']) &&
+             data.uid is string && data.uid.size() > 0 &&
+             data.email is string && isValidEmail(data.email) &&
+             data.createdAt is number;
+    }
+
+    function isValidFamilyProfile(data) {
+      return hasRequiredFields(['id', 'userId', 'name', 'relationship', 'createdAt']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.userId is string && data.userId.size() > 0 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.relationship in ['me', 'wife', 'husband', 'daughter', 'son', 'mother', 'father', 'other'] &&
+             data.createdAt is number;
+    }
+
+    function isValidProduct(data) {
+      return hasRequiredFields(['id', 'name', 'brand', 'category', 'price', 'currency', 'imageUrl']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.name is string && data.name.size() > 0 &&
+             data.brand is string && data.brand.size() > 0 &&
+             data.category is string && data.category.size() > 0 &&
+             data.price is number && data.price >= 0 &&
+             data.currency is string && data.currency.size() > 0 &&
+             data.imageUrl is string && isValidUrl(data.imageUrl);
+    }
+
+    function isValidChatMessage(data) {
+      return hasRequiredFields(['id', 'userId', 'role', 'content', 'timestamp']) &&
+             data.id is string && data.id.size() > 0 &&
+             data.userId is string && data.userId.size() > 0 &&
+             data.role in ['user', 'assistant'] &&
+             data.content is string && data.content.size() > 0 && data.content.size() < 10000 &&
+             data.timestamp is number;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid) && isValidUser(request.resource.data);
+      allow update: if isOwner(uid) && isValidUser(request.resource.data) && 
+                      request.resource.data.uid == resource.data.uid &&
+                      request.resource.data.email == resource.data.email;
+      allow delete: if isAdmin();
+    }
+
+    match /familyProfiles/{profileId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidFamilyProfile(request.resource.data);
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && 
+                      request.resource.data.userId == resource.data.userId &&
+                      isValidFamilyProfile(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    match /products/{productId} {
+      allow read: if true; // Products are public
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /chats/{chatId} {
+      allow read, write: if isAuthenticated() && (chatId.matches("^" + request.auth.uid + ".*") || isAdmin());
+      
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+        allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid && isValidChatMessage(request.resource.data);
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Default deny
+    match /{path=**} {
+      allow read, write: if false;
+    }
+  }
+}

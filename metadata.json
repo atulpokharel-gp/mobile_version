@@ -1,0 +1,5 @@
+{
+  "name": "StyleMirror AR",
+  "description": "AI-powered personalized fashion app with 3D body modeling, virtual try-on, and AR shopping experience.",
+  "requestFramePermissions": ["camera"]
+}
